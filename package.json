@@ -16,7 +16,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "topic:create": "sh scripts/ensure-topic.sh"
+    "topic:create": "sh scripts/ensure-topic.sh",
+    "test:recovery:kafka": "npm run build && node test/integration/replay.mjs"
   },
   "repository": {
     "type": "git",
@@ -31,7 +32,7 @@
   "homepage": "https://github.com/Neiland85/retail-order-flow-kafka-demo#readme",
   "private": true,
   "engines": {
-    "node": ">=22 <23"
+    "node": ">=22.13 <23"
   },
   "type": "module",
   "dependencies": {

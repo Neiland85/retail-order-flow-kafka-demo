@@ -1,9 +1,12 @@
+import { DatabaseSync } from 'node:sqlite';
+import { OrderStore } from './infrastructure/order-store.js';
 import { OrderProcessor } from './application/order-processor.js';
 import { kafka, topic } from './infrastructure/kafka.js';
 
 const groupId = process.env.KAFKA_GROUP_ID ?? 'retail-order-processor';
 const consumer = kafka.consumer({ groupId });
-const processor = new OrderProcessor();
+const db = new DatabaseSync(process.env.ORDER_DB_PATH ?? 'retail-orders.sqlite');
+const processor = new OrderProcessor(new OrderStore(db, topic));
 
 let shuttingDown = false;
 
@@ -22,6 +25,7 @@ async function shutdown(signal: string): Promise<void> {
 
   try {
     await consumer.disconnect();
+    db.close();
     process.exit(0);
   } catch (error) {
     console.error('Consumer shutdown failed:', error);
@@ -77,5 +81,6 @@ try {
 } catch (error) {
   console.error('Consumer failed to start:', error);
   await consumer.disconnect().catch(() => undefined);
+  db.close();
   process.exitCode = 1;
 }

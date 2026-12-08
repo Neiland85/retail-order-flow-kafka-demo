@@ -1,3 +1,5 @@
+import { DatabaseSync } from 'node:sqlite';
+import { OrderStore } from '../infrastructure/order-store.js';
 import { OrderCreatedSchema, type OrderCreated } from '../domain/order-event.js';
 
 export type ProcessingResult =
@@ -6,7 +8,7 @@ export type ProcessingResult =
   | { status: 'rejected'; reason: string };
 
 export class OrderProcessor {
-  private readonly processedEventIds = new Set<string>();
+  constructor(private readonly store = new OrderStore(new DatabaseSync(':memory:'), 'test')) {}
 
   readonly metrics = {
     received: 0,
@@ -32,12 +34,17 @@ export class OrderProcessor {
 
     const event: OrderCreated = parsed.data;
 
-    if (this.processedEventIds.has(event.eventId)) {
+    const outcome = this.store.record(event);
+    if (outcome === 'conflict') {
+      this.metrics.rejected += 1;
+      return { status: 'rejected', reason: 'event_id_payload_conflict: ' + event.eventId };
+    }
+
+    if (outcome === 'duplicate') {
       this.metrics.duplicates += 1;
       return { status: 'duplicate', eventId: event.eventId };
     }
 
-    this.processedEventIds.add(event.eventId);
     this.metrics.processed += 1;
 
     return {
