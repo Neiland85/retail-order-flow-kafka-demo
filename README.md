@@ -32,12 +32,16 @@ Install dependencies:
 npm ci
 ```
 
-Start Kafka:
+Start Kafka and create the topic before starting the consumer:
 
 ```bash
 docker compose up -d
 docker compose ps
+npm run topic:create
 ```
+
+The topic setup command waits for the broker and creates the topic if it does
+not exist. It does not change the partition count of an existing topic.
 
 Build and test:
 
@@ -91,3 +95,17 @@ retry semantics, schema evolution, secure broker configuration, persistence,
 and operational monitoring.
 
 All order and customer identifiers in this demo are synthetic.
+
+## Validación local con Apache Kafka
+
+El 8 de diciembre de 2026 se verificó el flujo productor → Kafka → consumidor con TypeScript, KafkaJS y un broker local en Docker Compose. La compilación, el chequeo de tipos y las 5 pruebas de Vitest pasaron correctamente.
+
+| Partición | Offset | Evento publicado | Resultado del consumidor |
+|---:|---:|---|---|
+| 0 | 0 | `evt-demo-001` | Pedido `ord-demo-001` procesado. |
+| 0 | 1 | `evt-demo-invalid` | Pedido rechazado porque `data.items` estaba vacío. |
+| 0 | 2 | `evt-demo-001` | Duplicado detectado. El contador de procesados se mantuvo en 1. |
+
+Métricas finales: `received=3`, `processed=1`, `rejected=1`, `duplicates=1`.
+
+La deduplicación se verificó dentro de una misma ejecución del consumidor. Su comportamiento tras un reinicio queda pendiente de prueba.
