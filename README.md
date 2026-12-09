@@ -109,3 +109,32 @@ El 8 de diciembre de 2026 se verificó el flujo productor → Kafka → consumid
 Métricas finales: `received=3`, `processed=1`, `rejected=1`, `duplicates=1`.
 
 La deduplicación se verificó dentro de una misma ejecución del consumidor. Su comportamiento tras un reinicio queda pendiente de prueba.
+
+## Engineering and reliability scope
+
+This repository is a local event-driven engineering laboratory
+demonstrating durable order processing with Kafka and PostgreSQL.
+
+The implementation includes:
+
+- Transactional inbox and idempotent order processing.
+- Durable event quarantine and payload verification.
+- Bounded retries and connection deadlines.
+- Consumer lifecycle management and automatic recovery.
+- Operational delivery metrics.
+- Database access and payload integrity policies.
+- Integration and failure-oriented resilience test suites.
+- Software bill of materials and dependency verification.
+
+### Environment and security boundaries
+
+The supplied Compose configuration is a reference development
+environment, not a production-approved deployment configuration.
+
+Use synthetic data and isolated local infrastructure.
+Review dependency and container security advisories before use.
+
+Internal deployment configurations, security evidence, private
+risk approvals and recovery artifacts are intentionally excluded.
+
+No production certification or availability guarantee is implied.

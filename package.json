@@ -8,7 +8,7 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "start": "node dist/src/consumer.js",
+    "start": "node scripts/start-runtime.mjs",
     "demo": "node dist/src/demo.js",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -16,7 +16,16 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "topic:create": "sh scripts/ensure-topic.sh"
+    "topic:create": "sh scripts/ensure-topic.sh",
+    "test:integration": "vitest run --config vitest.integration.config.ts",
+    "test:resilience": "npm run build && vitest run --config vitest.resilience.config.ts",
+    "security:audit": "npm audit --include=dev --audit-level=low",
+    "security:production": "npm audit --omit=dev --audit-level=low",
+    "security:signatures": "npm audit signatures --include=dev",
+    "security:tree": "npm ls --all --include=dev",
+    "security:check": "npm run security:audit && npm run security:production && npm run security:signatures && npm run security:tree",
+    "security:sbom": "node scripts/security/verify-production-sbom.mjs",
+    "security:verify": "npm run security:check && npm run security:sbom"
   },
   "repository": {
     "type": "git",
@@ -36,15 +45,17 @@
   "type": "module",
   "dependencies": {
     "kafkajs": "^2.2.4",
+    "pg": "8.23.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/node": "^26.6.5",
-    "eslint": "^10.13.0",
+    "@types/pg": "8.23.1",
+    "eslint": "10.16.0",
     "prettier": "^3.9.10",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.72.0",
+    "typescript-eslint": "8.75.0",
     "vitest": "^5.0.5"
   }
 }
