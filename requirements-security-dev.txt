@@ -1,0 +1,2 @@
+# Development-only Python security tooling.
+ruff==0.17.7
