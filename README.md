@@ -44,8 +44,8 @@ Additional internal engineering validation includes:
 - Six negative candidate verification tests.
 
 These results were obtained across controlled local executions.
-The internal candidate includes engineering controls not distributed
-in this public repository.
+A selected subset of internal engineering controls is available
+in this public repository. Private operational evidence remains undisclosed.
 
 Remote CI execution and production authorization are not established
 by these results. This project is a technical laboratory, not a
@@ -189,3 +189,40 @@ Internal deployment configurations, security evidence, private
 risk approvals and recovery artifacts are intentionally excluded.
 
 No production certification or availability guarantee is implied.
+
+## Executable engineering controls
+
+The public repository includes reference implementations for:
+
+- Signed deployment authorization.
+- Effective configuration equivalence.
+- Storage identity and volume ownership verification.
+- Backup integrity verification.
+- Fail-closed deployment dispatch.
+
+### Run isolated security regression tests
+
+Using Python 3.11 or later:
+
+    python3 -B -m unittest discover -s tests/security -v
+
+The 51 regression tests use synthetic fixtures and mocked
+external operations. Docker, live services and private
+evidence are not required to run these tests.
+
+### Scope and operational limitations
+
+The deployment verifier is a reference implementation tied
+to a specific controlled laboratory authorization model.
+
+Operational execution requires authorized configuration,
+signed evidence, a trusted fingerprint and compatible runtime
+storage. Those private operational assets are not distributed.
+
+The verifier is not a production deployment authorization
+mechanism for arbitrary environments.
+
+An inactive CI workflow example is available at
+[docs/examples/engineering-ci.yml](docs/examples/engineering-ci.yml).
+
+Remote CI execution remains unverified.
