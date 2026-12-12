@@ -1,5 +1,56 @@
 # Retail Order Flow — Kafka Demo
 
+## Engineering showcase
+
+**Transactional integrity, distributed fault recovery and software assurance.**
+
+This project demonstrates an event-driven retail order processing
+system using TypeScript, Apache Kafka and PostgreSQL.
+
+### Failure recovery: RES-001
+
+A consumer is deliberately terminated after the PostgreSQL
+transaction commits but before the Kafka offset is acknowledged.
+
+The recovered consumer receives the original event again.
+Persistent deduplication prevents a second business order.
+
+| Observed checkpoint | Result |
+|---|---|
+| Persisted events after consumer crash | 1 |
+| Persisted orders after consumer crash | 1 |
+| Committed Kafka offset before recovery | -1 |
+| Replayed event offset | 0 |
+| Committed Kafka offset after recovery | 1 |
+| Additional business orders | 0 |
+
+The experiment uses real Kafka and PostgreSQL services in an
+isolated local laboratory with synthetic data.
+
+### Local engineering validation
+
+| Test suite | Validated result |
+|---|---:|
+| TypeScript unit tests | 85/85 |
+| PostgreSQL integration tests | 20/20 |
+| Distributed resilience tests | 11/11 |
+
+Additional internal engineering validation includes:
+
+- 51 Python security and governance tests.
+- 19 denied database operations under restricted runtime privileges.
+- 86 compiled files reproduced with identical content in a second build.
+- A cryptographically signed local candidate and standalone verification.
+- Six negative candidate verification tests.
+
+These results were obtained across controlled local executions.
+The internal candidate includes engineering controls not distributed
+in this public repository.
+
+Remote CI execution and production authorization are not established
+by these results. This project is a technical laboratory, not a
+production-ready or independently certified service.
+
 A small event-driven retail order processing prototype built with TypeScript,
 Apache Kafka, KafkaJS, and Zod.
 
