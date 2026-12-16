@@ -64,6 +64,18 @@ Additional internal validation documented in the previous public showcase includ
 
 These are results from successive controlled local executions, not a new CI run against this documentation revision. Private operational evidence is intentionally excluded. Remote CI validation and production authorization are not established by these results.
 
+## Engineering governance and research
+
+The laboratory is guided by documented engineering
+principles and a structured research methodology.
+
+- [Clarity Engineering Standard](docs/engineering/ENGINEERING-STANDARD.md)
+- [EAGLE - Engineering Anticipation & Guided Learning](docs/engineering/EAGLE.md)
+
+These documents describe engineering objectives,
+research methods and their relationship to validated
+laboratory mechanisms.
+
 ## Executable engineering showcase
 
 Run the public engineering validation suites using:
