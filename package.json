@@ -25,7 +25,8 @@
     "security:tree": "npm ls --all --include=dev",
     "security:check": "npm run security:audit && npm run security:production && npm run security:signatures && npm run security:tree",
     "security:sbom": "node scripts/security/verify-production-sbom.mjs",
-    "security:verify": "npm run security:check && npm run security:sbom"
+    "security:verify": "npm run security:check && npm run security:sbom",
+    "showcase": "bash scripts/showcase.sh"
   },
   "repository": {
     "type": "git",
