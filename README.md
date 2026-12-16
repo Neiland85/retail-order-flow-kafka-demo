@@ -1,228 +1,103 @@
 # Retail Order Flow — Kafka Demo
 
-## Engineering showcase
+**Engineering showcase: transactional integrity, distributed fault recovery and software assurance.**
 
-**Transactional integrity, distributed fault recovery and software assurance.**
+A public, isolated engineering laboratory using TypeScript, Apache Kafka and PostgreSQL. It demonstrates how a business operation can remain consistent when message delivery or infrastructure fails. It is not a production-ready order platform or an independently certified service.
 
-This project demonstrates an event-driven retail order processing
-system using TypeScript, Apache Kafka and PostgreSQL.
+## Highlight: RES-001 — recovery after commit, before acknowledgement
 
-### Failure recovery: RES-001
-
-A consumer is deliberately terminated after the PostgreSQL
-transaction commits but before the Kafka offset is acknowledged.
-
-The recovered consumer receives the original event again.
-Persistent deduplication prevents a second business order.
+A consumer is deliberately terminated after PostgreSQL commits the event and order, but before Kafka acknowledges the offset. A second consumer receives the same event. Persistent deduplication prevents a second order.
 
 | Observed checkpoint | Result |
-|---|---|
-| Persisted events after consumer crash | 1 |
-| Persisted orders after consumer crash | 1 |
+| --- | ---: |
+| Persisted events after crash | 1 |
+| Persisted orders after crash | 1 |
 | Committed Kafka offset before recovery | -1 |
 | Replayed event offset | 0 |
 | Committed Kafka offset after recovery | 1 |
 | Additional business orders | 0 |
 
-The experiment uses real Kafka and PostgreSQL services in an
-isolated local laboratory with synthetic data.
-
-### Local engineering validation
-
-| Test suite | Validated result |
-|---|---:|
-| TypeScript unit tests | 85/85 |
-| PostgreSQL integration tests | 20/20 |
-| Distributed resilience tests | 11/11 |
-
-Additional internal engineering validation includes:
-
-- 51 Python security and governance tests.
-- 19 denied database operations under restricted runtime privileges.
-- 86 compiled files reproduced with identical content in a second build.
-- A cryptographically signed local candidate and standalone verification.
-- Six negative candidate verification tests.
-
-These results were obtained across controlled local executions.
-A selected subset of internal engineering controls is available
-in this public repository. Private operational evidence remains undisclosed.
-
-Remote CI execution and production authorization are not established
-by these results. This project is a technical laboratory, not a
-production-ready or independently certified service.
-
-A small event-driven retail order processing prototype built with TypeScript,
-Apache Kafka, KafkaJS, and Zod.
-
-## What it demonstrates
-
-- Publishing order events to a Kafka topic.
-- Validating event contracts at the consumer boundary.
-- Rejecting malformed or invalid events.
-- In-process duplicate detection using event IDs.
-- Structured JSON logs and processing counters.
-- Unit tests for valid, invalid, and duplicate events.
+The experiment uses real Kafka and PostgreSQL services in an isolated local laboratory with synthetic data. See the [executable test](test/resilience/kafka-crash-recovery.test.ts) and [historical validation report](docs/INC-001-validation.md).
 
 ## Architecture
 
-`Producer -> Kafka topic -> Consumer -> Contract validation -> Processing result`
+```mermaid
+flowchart LR
+    P[Producer] --> K[Kafka topic]
+    K --> C[Consumer and contract validation]
+    C --> T[PostgreSQL transactional inbox and order]
+    C --> Q[Durable quarantine]
+    T --> A[Offset acknowledgement]
+    Q --> A
+    C --> M[Delivery metrics]
+```
 
-Topic: `retail.orders.v1`
+Delivery is at-least-once. Persistent idempotency protects the tested database business effect; no universal exactly-once or external payment guarantee is claimed.
 
-## Prerequisites
+## Engineering capabilities
 
-- Node.js 22
-- npm
-- Docker Desktop with the Docker engine running
+| Capability | Public implementation or evidence |
+| --- | --- |
+| Event contracts and processing | [Domain](src/domain/order-event.ts), [processor](src/application/order-processor.ts) |
+| Transactional persistence and payload verification | [PostgreSQL repository](src/infrastructure/postgres-order-repository.ts), [migrations](migrations/) |
+| Durable quarantine | [Quarantine design](docs/engineering/INC-001-durable-quarantine.md) |
+| Bounded retries and connection deadlines | [Retry implementation](src/infrastructure/storage-retry.ts), [recovery deadlines](docs/engineering/INC-001-recovery-deadline.md) |
+| Consumer lifecycle and recovery | [Lifecycle](docs/engineering/INC-001-consumer-lifecycle.md), [runtime recovery](docs/engineering/INC-001-runtime-recovery.md) |
+| Operational metrics | [Observability](docs/engineering/INC-001-operational-observability.md) |
+| Topic ownership and storage | [Topic provisioning](docs/engineering/INC-002-kafka-topic-provisioning.md), [persistent storage](docs/engineering/INF-001-kafka-persistent-storage.md) |
+| Restricted database privileges | [Runtime policy](scripts/postgres-runtime-policy.sql), [payload policy](scripts/postgres-payload-policy.sql) |
+| Dependency assurance | [SBOMs](docs/security/sbom/), [verification script](scripts/security/verify-production-sbom.mjs) |
+| Signed deployment and storage controls | [Reference controls](scripts/security/), [security regression tests](tests/security/) |
+| Reproducible CI design | [Inactive workflow example](docs/examples/engineering-ci.yml) |
 
-## Run locally
+## Recorded local engineering validation
 
-Install dependencies:
+| Test suite | Previously validated result |
+| --- | ---: |
+| TypeScript unit tests | 85/85 |
+| PostgreSQL integration tests | 20/20 |
+| Distributed resilience tests | 11/11 |
+| Python security and governance tests | 51/51 |
+| Total accumulated | 167/167 |
+
+Additional internal validation documented in the previous public showcase includes 19 denied database operations under restricted runtime privileges, 86 compiled files reproduced with identical content, a cryptographically signed local candidate with standalone verification, and six negative candidate verification tests.
+
+These are results from successive controlled local executions, not a new CI run against this documentation revision. Private operational evidence is intentionally excluded. Remote CI validation and production authorization are not established by these results.
+
+## Reproduce and inspect
+
+Prerequisites: Node.js 22.x, npm and Python 3.11 or later. Infrastructure-backed testing additionally requires Docker Compose.
 
 ```bash
 npm ci
-```
-
-Start Kafka and create the topic before starting the consumer:
-
-```bash
-docker compose up -d
-docker compose ps
-npm run topic:create
-```
-
-The topic setup command waits for the broker and creates the topic if it does
-not exist. It does not change the partition count of an existing topic.
-
-Build and test:
-
-```bash
-npm run build
-npm test
+npm run typecheck
 npm run lint
-npm run format:check
+npm test
+npm run build
+python3 -B -m unittest discover -s tests/security -v
 ```
 
-Start the consumer in terminal one:
+The Python tests use synthetic fixtures and mocked external operations. For PostgreSQL integration and distributed resilience, use isolated local services and a dedicated database named `retail_orders_test`, following the [public review runbook](docs/public-review-runbook.md).
 
 ```bash
-npm start
+npm run test:integration
+npm run test:resilience
 ```
 
-Publish synthetic events from terminal two:
+Do not point these tests at shared or production infrastructure. The Compose reference alone does not provision the restricted application runtime role or all database migrations. Fully automated fresh-clone application startup remains pending.
 
-```bash
-npm run demo
-```
+## Boundaries and historical evolution
 
-The demo publishes a valid event, an invalid event, and a duplicate of the
-valid event. Inspect the consumer's JSON output to see the processing results.
+- The original in-memory and intermediate SQLite implementations are historical stages, replaced by the current PostgreSQL design.
+- The broker and database are single local instances; high availability and production SLAs are not established.
+- External financial and inventory side effects are outside the tested idempotency boundary.
+- The deployment verifier is a reference implementation tied to a controlled laboratory authorization model. Private signing material, operational configurations and recovery artifacts are excluded.
+- All business data is synthetic. No production authorization or independent certification is implied.
 
-Stop Kafka when finished:
+## Further reading
 
-```bash
-docker compose down
-```
-
-To remove the local Kafka data volume as well, use
-`docker compose down -v`. This permanently deletes the demo broker's stored data.
-
-## Important limitations
-
-This is an interview-sized prototype, not a production-ready order platform.
-
-- Idempotency uses an in-memory set and does not survive restarts or coordinate
-  across multiple consumer instances.
-- Kafka is configured for a single local broker, not high availability.
-- The demo does not implement a database, transactional outbox, dead-letter
-  topic, schema registry, authentication, or TLS.
-- Business processing is represented by a result and structured log, not by a
-  persisted order record.
-- The sample validates the event shape; it does not prove that the declared
-  monetary total equals the sum of its items.
-
-A production design would require durable idempotency, explicit delivery and
-retry semantics, schema evolution, secure broker configuration, persistence,
-and operational monitoring.
-
-All order and customer identifiers in this demo are synthetic.
-
-## Validación local con Apache Kafka
-
-El 8 de diciembre de 2026 se verificó el flujo productor → Kafka → consumidor con TypeScript, KafkaJS y un broker local en Docker Compose. La compilación, el chequeo de tipos y las 5 pruebas de Vitest pasaron correctamente.
-
-| Partición | Offset | Evento publicado | Resultado del consumidor |
-|---:|---:|---|---|
-| 0 | 0 | `evt-demo-001` | Pedido `ord-demo-001` procesado. |
-| 0 | 1 | `evt-demo-invalid` | Pedido rechazado porque `data.items` estaba vacío. |
-| 0 | 2 | `evt-demo-001` | Duplicado detectado. El contador de procesados se mantuvo en 1. |
-
-Métricas finales: `received=3`, `processed=1`, `rejected=1`, `duplicates=1`.
-
-La deduplicación se verificó dentro de una misma ejecución del consumidor. Su comportamiento tras un reinicio queda pendiente de prueba.
-
-## Engineering and reliability scope
-
-This repository is a local event-driven engineering laboratory
-demonstrating durable order processing with Kafka and PostgreSQL.
-
-The implementation includes:
-
-- Transactional inbox and idempotent order processing.
-- Durable event quarantine and payload verification.
-- Bounded retries and connection deadlines.
-- Consumer lifecycle management and automatic recovery.
-- Operational delivery metrics.
-- Database access and payload integrity policies.
-- Integration and failure-oriented resilience test suites.
-- Software bill of materials and dependency verification.
-
-### Environment and security boundaries
-
-The supplied Compose configuration is a reference development
-environment, not a production-approved deployment configuration.
-
-Use synthetic data and isolated local infrastructure.
-Review dependency and container security advisories before use.
-
-Internal deployment configurations, security evidence, private
-risk approvals and recovery artifacts are intentionally excluded.
-
-No production certification or availability guarantee is implied.
-
-## Executable engineering controls
-
-The public repository includes reference implementations for:
-
-- Signed deployment authorization.
-- Effective configuration equivalence.
-- Storage identity and volume ownership verification.
-- Backup integrity verification.
-- Fail-closed deployment dispatch.
-
-### Run isolated security regression tests
-
-Using Python 3.11 or later:
-
-    python3 -B -m unittest discover -s tests/security -v
-
-The 51 regression tests use synthetic fixtures and mocked
-external operations. Docker, live services and private
-evidence are not required to run these tests.
-
-### Scope and operational limitations
-
-The deployment verifier is a reference implementation tied
-to a specific controlled laboratory authorization model.
-
-Operational execution requires authorized configuration,
-signed evidence, a trusted fingerprint and compatible runtime
-storage. Those private operational assets are not distributed.
-
-The verifier is not a production deployment authorization
-mechanism for arbitrary environments.
-
-An inactive CI workflow example is available at
-[docs/examples/engineering-ci.yml](docs/examples/engineering-ci.yml).
-
-Remote CI execution remains unverified.
+- [Public review runbook](docs/public-review-runbook.md)
+- [Incident validation](docs/INC-001-validation.md)
+- [Recovery hardening](docs/INC-001-recovery-hardening.md)
+- [Engineering notes](docs/engineering/)
+- [Security tests](tests/security/)
