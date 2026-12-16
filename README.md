@@ -64,6 +64,45 @@ Additional internal validation documented in the previous public showcase includ
 
 These are results from successive controlled local executions, not a new CI run against this documentation revision. Private operational evidence is intentionally excluded. Remote CI validation and production authorization are not established by these results.
 
+## Executable engineering showcase
+
+Run the public engineering validation suites using:
+
+    npm run showcase
+
+### Requirements
+
+- Node.js 22 and npm.
+- Git and Bash.
+- Docker Engine and Docker Compose.
+- Docker Compose support for the !reset YAML tag.
+- Network access for package installation.
+
+Required local images:
+
+    docker pull apache/kafka:4.1.0
+    docker pull postgres:17
+    docker pull node:22.23.3-bookworm
+    docker pull python:3.11.14-slim-bookworm
+
+The showcase accepts a clean committed source revision
+and uses a clean Git archive.
+
+It creates temporary Docker infrastructure without
+publishing host ports or reusing existing external volumes.
+
+The validation includes:
+
+- TypeScript typecheck and static analysis.
+- Unit regression and compilation.
+- PostgreSQL integration.
+- Distributed Kafka resilience.
+- Python security regression and Ruff.
+- Source integrity and temporary resource cleanup.
+
+See the [engineering validation record](docs/validation/2026-12-16.md)
+for recorded results and validation boundaries.
+
 ## Reproduce and inspect
 
 Prerequisites: Node.js 22.x, npm and Python 3.11 or later. Infrastructure-backed testing additionally requires Docker Compose.
