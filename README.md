@@ -48,7 +48,7 @@ Delivery is at-least-once. Persistent idempotency protects the tested database b
 | Restricted database privileges | [Runtime policy](scripts/postgres-runtime-policy.sql), [payload policy](scripts/postgres-payload-policy.sql) |
 | Dependency assurance | [SBOMs](docs/security/sbom/), [verification script](scripts/security/verify-production-sbom.mjs) |
 | Signed deployment and storage controls | [Reference controls](scripts/security/), [security regression tests](tests/security/) |
-| Reproducible CI design | [Inactive workflow example](docs/examples/engineering-ci.yml) |
+| Engineering CI | [Workflow](.github/workflows/engineering-ci.yml), [execution history](https://github.com/Neiland85/retail-order-flow-kafka-demo/actions) |
 
 ## Recorded local engineering validation
 
